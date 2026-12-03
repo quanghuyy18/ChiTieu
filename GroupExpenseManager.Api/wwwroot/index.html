@@ -1,393 +1,248 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="vi">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Group Expense Manager</title>
+    <title>Quản Lý Chi Tiêu Nhóm</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <style>
-        :root {
-            --primary: #6366f1;
-            --primary-hover: #4f46e5;
-            --bg: #0f172a;
-            --card-bg: rgba(30, 41, 59, 0.7);
-            --text: #f8fafc;
-            --text-muted: #94a3b8;
-            --border: rgba(148, 163, 184, 0.1);
-            --glass-bg: rgba(255, 255, 255, 0.03);
-            --glass-border: rgba(255, 255, 255, 0.05);
-        }
-
-        body {
-            font-family: 'Inter', system-ui, -apple-system, sans-serif;
-            background: radial-gradient(circle at top left, #1e1b4b, #0f172a);
-            color: var(--text);
-            margin: 0;
-            padding: 20px;
-            min-height: 100vh;
-        }
-
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-            backdrop-filter: blur(10px);
-            background: var(--glass-bg);
-            border: 1px solid var(--glass-border);
-            border-radius: 24px;
-            padding: 30px;
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
-        }
-
-        header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 30px;
-            border-bottom: 1px solid var(--border);
-            padding-bottom: 20px;
-        }
-
-        h1 {
-            font-size: 2rem;
-            font-weight: 800;
-            background: linear-gradient(to right, #818cf8, #c084fc);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            margin: 0;
-        }
-
-        .btn {
-            background: var(--primary);
-            color: white;
-            border: none;
-            padding: 10px 20px;
-            border-radius: 12px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            text-decoration: none;
-        }
-
-        .btn:hover {
-            background: var(--primary-hover);
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
-        }
-
-        .nav-links {
-            display: flex;
-            gap: 15px;
-            margin-top: 10px;
-        }
-
-        .nav-link {
-            color: var(--text-muted);
-            text-decoration: none;
-            font-weight: 600;
-            transition: color 0.2s;
-        }
-
-        .nav-link:hover,
-        .nav-link.active {
-            color: var(--text);
-        }
-
-        .grid {
-            display: grid;
-            grid-template-columns: 300px 1fr;
-            gap: 30px;
-        }
-
-        /* Category / Sidebar */
-        .sidebar {
-            background: var(--card-bg);
-            border-radius: 16px;
-            padding: 20px;
-            border: 1px solid var(--border);
-        }
-
-        .sidebar h2 {
-            font-size: 1.2rem;
-            margin-top: 0;
-            color: var(--text-muted);
-            font-weight: 600;
-        }
-
-        .category-list {
-            list-style: none;
-            padding: 0;
-            margin: 0;
-        }
-
-        .category-item {
-            padding: 12px 16px;
-            border-radius: 10px;
-            cursor: pointer;
-            transition: all 0.2s;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            margin-bottom: 8px;
-            color: var(--text-muted);
-        }
-
-        .category-item:hover,
-        .category-item.active {
-            background: rgba(255, 255, 255, 0.05);
-            color: var(--text);
-        }
-
-        .category-item.active {
-            border-left: 4px solid var(--primary);
-            background: rgba(99, 102, 241, 0.1);
-        }
-
-        /* Main Content / Table */
-        .main-content {
-            background: var(--card-bg);
-            border-radius: 16px;
-            padding: 25px;
-            border: 1px solid var(--border);
-        }
-
-        .table-container {
-            overflow-x: auto;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            text-align: left;
-        }
-
-        th {
-            padding: 12px 16px;
-            color: var(--text-muted);
-            font-weight: 600;
-            border-bottom: 1px solid var(--border);
-            font-size: 0.9rem;
-        }
-
-        td {
-            padding: 16px;
-            border-bottom: 1px solid var(--border);
-            font-size: 0.95rem;
-        }
-
-        tr:hover {
-            background: rgba(255, 255, 255, 0.02);
-        }
-
-        .amount {
-            font-weight: 700;
-            color: #10b981;
-        }
-
-        .chip {
-            background: rgba(255, 255, 255, 0.05);
-            padding: 4px 10px;
-            border-radius: 20px;
-            font-size: 0.8rem;
-            color: var(--text-muted);
-        }
-
-        /* Modal / Form */
-        .modal {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.7);
-            backdrop-filter: blur(5px);
-            justify-content: center;
-            align-items: center;
-            z-index: 1000;
-        }
-
-        .modal-content {
-            background: #1e293b;
-            padding: 30px;
-            border-radius: 20px;
-            width: 400px;
-            border: 1px solid var(--glass-border);
-        }
-
-        .form-group {
-            margin-bottom: 15px;
-        }
-
-        label {
-            display: block;
-            margin-bottom: 5px;
-            color: var(--text-muted);
-            font-size: 0.9rem;
-        }
-
-        input,
-        select {
-            width: 100%;
-            padding: 10px;
-            border-radius: 8px;
-            border: 1px solid var(--border);
-            background: rgba(0, 0, 0, 0.2);
-            color: white;
-            box-sizing: border-box;
-        }
-
-        input:focus,
-        select:focus {
-            outline: none;
-            border-color: var(--primary);
-        }
-
-        .checkbox-group {
-            display: flex;
-            flex-direction: column;
-            gap: 5px;
-            max-height: 120px;
-            overflow-y: auto;
-            background: rgba(0, 0, 0, 0.2);
-            padding: 10px;
-            border-radius: 8px;
-            border: 1px solid var(--border);
-        }
-
-        .checkbox-item {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            cursor: pointer;
-        }
-
-        .checkbox-item input {
-            width: auto;
-        }
-    </style>
+    <link rel="stylesheet" href="/css/style.css?v=9">
 </head>
 
 <body>
 
-    <div class="container">
-        <header>
-            <div>
-                <h1>Quản Lý Chi Tiêu Nhóm</h1>
-                <div class="nav-links">
-                    <a href="/" class="nav-link active">Chi Tiêu</a>
-                    <a href="/settlements.html" class="nav-link">Thành Tiền</a>
-                    <a href="/groups.html" class="nav-link">Quỹ Nhóm</a>
-                    <a href="/users.html" class="nav-link">Người Dùng</a>
+    <header class="app-header">
+        <div class="header-inner">
+            <a href="/" class="brand-link">
+                <div class="brand-mark">
+                    <i class="fa-solid fa-wallet"></i>
+                </div>
+                <div>
+                    <div class="brand-name">ChiTiêu Nhóm</div>
+                    <div class="brand-tag">Quản lý chi tiêu minh bạch</div>
+                </div>
+            </a>
+
+            <nav class="nav-tabs" aria-label="Điều hướng chính">
+                <a href="/" class="nav-tab active"><i class="fa-solid fa-receipt"></i> Chi Tiêu</a>
+                <a href="/settlements.html" class="nav-tab"><i class="fa-solid fa-scale-balanced"></i> Thành Tiền</a>
+                <a href="/groups.html" class="nav-tab"><i class="fa-solid fa-layer-group"></i> Quỹ Nhóm</a>
+                <a href="/users.html" class="nav-tab"><i class="fa-solid fa-users"></i> Người Dùng</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="page-container">
+        <section class="page-hero-card" aria-label="Tiêu đề trang">
+            <span class="hero-badge"><i class="fa-solid fa-receipt"></i> Theo dõi chi tiêu</span>
+            <h1 class="page-title">Quản Lý Chi Tiêu Nhóm</h1>
+            <p class="page-subtitle">Ghi nhận các khoản chi, phân chia theo món và theo dõi lịch sử minh bạch theo từng
+                nhóm</p>
+        </section>
+
+        <section class="stats-grid" aria-label="Tổng quan chi tiêu">
+            <div class="stat-card">
+                <div class="stat-icon stat-icon-blue">
+                    <i class="fa-solid fa-coins"></i>
+                </div>
+                <div>
+                    <div class="stat-label">Tổng chi tiêu</div>
+                    <div class="stat-value" id="statTotalAmount">0 ₫</div>
                 </div>
             </div>
-            <button class="btn" onclick="openModal()">
-                <i class="fa-solid fa-plus"></i> Thêm Chi Tiêu
-            </button>
-        </header>
+            <div class="stat-card">
+                <div class="stat-icon stat-icon-green">
+                    <i class="fa-solid fa-file-invoice-dollar"></i>
+                </div>
+                <div>
+                    <div class="stat-label">Số khoản chi</div>
+                    <div class="stat-value" id="statExpenseCount">0 khoản</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon stat-icon-amber">
+                    <i class="fa-regular fa-clock"></i>
+                </div>
+                <div>
+                    <div class="stat-label">Khoản gần nhất</div>
+                    <div class="stat-value" id="statLatestExpense">—</div>
+                </div>
+            </div>
+        </section>
 
-        <div class="grid">
-            <!-- Category / Sidebar -->
-            <div class="sidebar">
-                <h2>Nhóm của bạn</h2>
+        <section class="toolbar-card" aria-label="Bộ lọc và thao tác">
+            <div class="toolbar-left">
+                <span class="filter-label"><i class="fa-regular fa-calendar"></i> Lọc theo ngày</span>
+                <input type="date" id="expenseDate" aria-label="Chọn ngày lọc chi tiêu" style="width: auto;"
+                    onchange="loadExpenses()">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="clearDateFilter()"
+                    title="Hiển thị tất cả các ngày">
+                    <i class="fa-solid fa-rotate-left"></i> Tất cả ngày
+                </button>
+                <span class="toolbar-divider"></span>
+                <span class="filter-label"><i class="fa-solid fa-arrow-up-wide-short"></i> Sắp xếp</span>
+                <select id="expenseSort" aria-label="Sắp xếp danh sách chi tiêu" style="width: auto;"
+                    onchange="applyExpenseSortAndRender()">
+                    <option value="date-desc">Ngày gần nhất</option>
+                    <option value="date-asc">Ngày xa nhất</option>
+                    <option value="name-asc">Tên A &rarr; Z</option>
+                    <option value="name-desc">Tên Z &rarr; A</option>
+                </select>
+            </div>
+            <div class="toolbar-right">
+                <span class="badge-count" id="expenseCountBadge">0 mục</span>
+                <button type="button" class="btn btn-primary" onclick="openModal()">
+                    <i class="fa-solid fa-plus"></i> Thêm Chi Tiêu Mới
+                </button>
+            </div>
+        </section>
+
+        <div class="workspace-grid">
+            <aside class="surface-card sidebar-card">
+                <h2 class="sidebar-heading">
+                    <span><i class="fa-solid fa-folder-open"></i> Nhóm của bạn</span>
+                </h2>
                 <ul class="category-list" id="groupList">
-                    <!-- Groups will be loaded here -->
                     <li class="category-item active">Đang tải...</li>
                 </ul>
-            </div>
+            </aside>
 
-            <!-- Main Content / Table -->
-            <div class="main-content">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-                    <h2 style="margin: 0; font-size: 1.3rem;">Danh Sách Chi Tiêu</h2>
-                    <input type="date" id="expenseDate" style="width: auto;" onchange="loadExpenses()">
+            <section class="surface-card">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <i class="fa-solid fa-list-ul"></i> Danh Sách Chi Tiêu
+                    </h2>
+                    <span class="badge-count" id="activeGroupLabel">Đang hiển thị nhóm hiện tại</span>
                 </div>
 
                 <div class="table-container">
-                    <table>
+                    <table class="expense-table">
                         <thead>
                             <tr>
-                                <th>Tiêu đề</th>
-                                <th>Người trả</th>
-                                <th>Số tiền</th>
-                                <th>Chi tiết chia</th>
-                                <th>Thao tác</th>
+                                <th class="col-title">Tiêu đề</th>
+                                <th class="col-compact">Thời gian</th>
+                                <th class="col-compact">Hình ảnh</th>
+                                <th class="col-compact">Người trả</th>
+                                <th class="col-compact">Số tiền</th>
+                                <th class="col-splits">Chi tiết chia</th>
+                                <th class="col-actions">Thao tác</th>
                             </tr>
                         </thead>
                         <tbody id="expenseTableBody">
                             <tr>
-                                <td colspan="5" style="text-align: center; color: var(--text-muted);">Đang tải dữ
-                                    liệu...</td>
+                                <td colspan="7" style="text-align: center; color: var(--text-muted); padding: 32px;">
+                                    Đang tải dữ liệu...</td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
-            </div>
+            </section>
         </div>
-    </div>
+    </main>
 
     <!-- Modal Form -->
     <div class="modal" id="expenseModal">
         <div class="modal-content">
-            <h2 style="margin-top: 0;">Thêm Chi Tiêu Mới</h2>
-            <div class="form-group">
-                <label>Người trả</label>
-                <select id="paidBy">
-                    <option value="">Chọn người trả</option>
-                    <!-- Users will be loaded here -->
-                </select>
-            </div>
-            
-            <div class="form-group">
-                <label>Danh sách đồ</label>
-                <div id="itemsList" style="background: rgba(0,0,0,0.2); padding: 10px; border-radius: 8px; margin-bottom: 10px; max-height: 150px; overflow-y: auto;">
-                    <span style="color: var(--text-muted);">Chưa có món nào được thêm.</span>
-                </div>
-                <button class="btn" style="width: 100%; justify-content: center;" onclick="showAddItemForm()">
-                    <i class="fa-solid fa-plus"></i> Thêm đồ
+            <div class="modal-header">
+                <h2>Thêm Chi Tiêu Mới</h2>
+                <button type="button" class="modal-close" onclick="closeModal()" aria-label="Đóng">
+                    <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
 
-            <!-- Form nhỏ để thêm đồ -->
-            <div id="addItemForm" style="display: none; background: rgba(255, 255, 255, 0.05); padding: 15px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 15px;">
+            <div class="modal-body">
                 <div class="form-group">
-                    <label>Tên đồ</label>
-                    <input type="text" id="itemName" placeholder="Ví dụ: Thịt bò">
+                    <label for="paidBy">Người trả</label>
+                    <select id="paidBy">
+                        <option value="">Chọn người trả</option>
+                    </select>
                 </div>
+
                 <div class="form-group">
-                    <label>Giá đồ</label>
-                    <input type="number" id="itemPrice" placeholder="0">
-                </div>
-                <div class="form-group">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
-                        <label style="margin: 0;">Người tham gia</label>
-                        <button class="btn" style="padding: 2px 8px; font-size: 0.8rem; background: rgba(255,255,255,0.1);" onclick="selectAllItemParticipants()">Tích hết</button>
+                    <label>Danh sách đồ</label>
+                    <div id="itemsList" class="items-box">
+                        <span style="color: var(--text-muted); font-size: 0.88rem;">Chưa có món nào được thêm.</span>
                     </div>
-                    <div class="checkbox-group" id="itemParticipantsList">
-                        <!-- Checkboxes will be loaded here -->
+                    <button type="button" class="btn btn-secondary" style="width: 100%;" onclick="showAddItemForm()">
+                        <i class="fa-solid fa-plus"></i> Thêm đồ vào danh sách
+                    </button>
+                </div>
+
+                <div id="addItemForm" class="subform-card">
+                    <div class="form-group">
+                        <label for="itemName">Tên đồ</label>
+                        <input type="text" id="itemName" placeholder="Ví dụ: Thịt bò">
+                    </div>
+                    <div class="form-group">
+                        <label for="itemPrice">Giá đồ (VNĐ)</label>
+                        <input type="number" id="itemPrice" placeholder="0">
+                    </div>
+                    <div class="form-group">
+                        <div
+                            style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                            <label style="margin: 0;">Người tham gia</label>
+                            <button type="button" class="btn btn-secondary btn-sm"
+                                onclick="selectAllItemParticipants()">
+                                <i class="fa-solid fa-check-double"></i> Tích hết
+                            </button>
+                        </div>
+                        <div class="checkbox-group" id="itemParticipantsList"></div>
+                    </div>
+                    <div style="display: flex; gap: 8px; justify-content: flex-end;">
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="hideAddItemForm()">Hủy</button>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="addItem()">Xác nhận món</button>
                     </div>
                 </div>
-                <div style="display: flex; gap: 10px; justify-content: flex-end;">
-                    <button class="btn" style="background: rgba(255,255,255,0.05); color: var(--text);" onclick="hideAddItemForm()">Hủy</button>
-                    <button class="btn" onclick="addItem()">Xác nhận</button>
+
+                <div class="form-group">
+                    <label>Hình ảnh hóa đơn / món đồ (Tùy chọn)</label>
+                    <input type="file" id="expenseImage" accept="image/*" style="display: none;" onchange="handleImageSelected(event)">
+                    <label for="expenseImage" class="image-upload-box">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <span id="imageUploadText">Chọn hình ảnh từ thiết bị</span>
+                    </label>
+                    <div id="imagePreviewContainer" class="image-preview-wrap" style="display: none;">
+                        <img id="imagePreview" class="image-preview-thumb" alt="Xem trước ảnh chi tiêu">
+                        <button type="button" class="btn btn-danger btn-sm" onclick="clearSelectedImage()">
+                            <i class="fa-solid fa-trash"></i> Xóa ảnh
+                        </button>
+                    </div>
+                </div>
+
+                <div class="total-summary-bar">
+                    <span>Tổng cộng</span>
+                    <span id="totalAmount" class="amount">0 ₫</span>
                 </div>
             </div>
 
-            <div class="form-group">
-                <label>Tổng cộng: <span id="totalAmount" style="font-weight: 700; color: #10b981;">0 đ</span></label>
-            </div>
-            <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px;">
-                <button class="btn" style="background: rgba(255,255,255,0.05); color: var(--text);"
-                    onclick="closeModal()">Hủy</button>
-                <button class="btn" onclick="saveExpense()">Lưu</button>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal()">Hủy bỏ</button>
+                <button type="button" id="saveExpenseBtn" class="btn btn-primary" onclick="saveExpense()">
+                    <i class="fa-solid fa-floppy-disk"></i> Lưu Chi Tiêu
+                </button>
             </div>
         </div>
     </div>
 
-    <script src="/js/app.js"></script>
+    <!-- Modal Phóng To Ảnh -->
+    <div class="modal" id="imageLightboxModal" onclick="closeImageLightbox()">
+        <div class="modal-content lightbox-content" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h2>Hình ảnh chi tiêu</h2>
+                <button type="button" class="modal-close" onclick="closeImageLightbox()" aria-label="Đóng">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="modal-body" style="text-align: center;">
+                <img id="lightboxImage" class="lightbox-img" alt="Hình ảnh chi tiêu phóng to">
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/app.js?v=9"></script>
 </body>
 
 </html>

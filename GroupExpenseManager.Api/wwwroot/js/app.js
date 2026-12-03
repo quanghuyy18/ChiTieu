@@ -4,6 +4,8 @@
 let currentGroupId = ""; // Should be set when a group is selected
 const apiUrl = "/api/expenses";
 let currentItems = []; // Store items for the current expense session
+let currentExpenses = []; // Cached expenses for client-side sorting
+let selectedImageFile = null; // Pending image file to upload
 
 // Default to showing all expenses (date empty)
 // document.getElementById('expenseDate').valueAsDate = new Date();
@@ -22,9 +24,13 @@ function loadGroups() {
             renderGroups(data);
             if (data.length > 0) {
                 currentGroupId = data[0].id;
+                const activeLabel = document.getElementById('activeGroupLabel');
+                if (activeLabel) activeLabel.textContent = data[0].name;
                 loadExpenses();
             } else {
-                document.getElementById('expenseTableBody').innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--text-muted);">Vui lòng tạo nhóm trước.</td></tr>`;
+                currentExpenses = [];
+                updateExpenseStats([]);
+                document.getElementById('expenseTableBody').innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--text-muted); padding: 32px;">Vui lòng tạo nhóm trước.</td></tr>`;
             }
         })
         .catch(error => console.error('Error fetching groups:', error));
@@ -83,7 +89,7 @@ function loadExpenses() {
     const date = document.getElementById('expenseDate').value;
     const tableBody = document.getElementById('expenseTableBody');
 
-    tableBody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--text-muted);">Đang tải dữ liệu...</td></tr>`;
+    tableBody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--text-muted); padding: 32px;">Đang tải dữ liệu...</td></tr>`;
 
     let url = `${apiUrl}?groupId=${currentGroupId}`;
     if (date) {
@@ -96,56 +102,114 @@ function loadExpenses() {
             return response.json();
         })
         .then(data => {
-            renderExpenses(data);
+            currentExpenses = Array.isArray(data) ? data : [];
+            applyExpenseSortAndRender();
         })
         .catch(error => {
             console.error('Error fetching expenses:', error);
-            tableBody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: #ef4444;">Lỗi tải dữ liệu từ server!</td></tr>`;
+            currentExpenses = [];
+            updateExpenseStats([]);
+            tableBody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--danger); padding: 32px;">Lỗi tải dữ liệu từ server!</td></tr>`;
         });
+}
+
+function getExpenseSortTitle(exp) {
+    try {
+        const items = JSON.parse(exp.title);
+        if (Array.isArray(items) && items.length > 0) {
+            return items.map(item => (item.name || '').trim()).filter(Boolean).join(', ');
+        }
+    } catch (e) {
+        // Plain text title
+    }
+    return (exp.title || '').trim();
+}
+
+function applyExpenseSortAndRender() {
+    const sortSelect = document.getElementById('expenseSort');
+    const sortMode = sortSelect ? sortSelect.value : 'date-desc';
+    const sorted = [...currentExpenses];
+
+    sorted.sort((a, b) => {
+        if (sortMode === 'date-asc') {
+            return new Date(a.date) - new Date(b.date);
+        }
+        if (sortMode === 'name-asc') {
+            return getExpenseSortTitle(a).localeCompare(getExpenseSortTitle(b), 'vi', { sensitivity: 'base' });
+        }
+        if (sortMode === 'name-desc') {
+            return getExpenseSortTitle(b).localeCompare(getExpenseSortTitle(a), 'vi', { sensitivity: 'base' });
+        }
+        return new Date(b.date) - new Date(a.date);
+    });
+
+    renderExpenses(sorted);
+}
+
+function updateExpenseStats(expenses) {
+    const totalEl = document.getElementById('statTotalAmount');
+    const countEl = document.getElementById('statExpenseCount');
+    const latestEl = document.getElementById('statLatestExpense');
+    const badgeEl = document.getElementById('expenseCountBadge');
+
+    const list = Array.isArray(expenses) ? expenses : [];
+    const total = list.reduce((sum, exp) => sum + (Number(exp.amount) || 0), 0);
+
+    if (totalEl) totalEl.textContent = formatMoney(total);
+    if (countEl) countEl.textContent = `${list.length} khoản`;
+    if (badgeEl) badgeEl.textContent = `${list.length} mục`;
+    if (latestEl) {
+        if (list.length > 0) {
+            const sorted = [...list].sort((a, b) => new Date(b.date) - new Date(a.date));
+            latestEl.textContent = formatMoney(sorted[0].amount);
+        } else {
+            latestEl.textContent = '—';
+        }
+    }
 }
 
 function renderExpenses(expenses) {
     const tableBody = document.getElementById('expenseTableBody');
+    updateExpenseStats(expenses);
 
     if (!expenses || expenses.length === 0) {
-        tableBody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--text-muted);">Không có chi tiêu nào trong ngày này.</td></tr>`;
+        tableBody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--text-muted); padding: 32px;">Không có chi tiêu nào trong ngày này.</td></tr>`;
         return;
     }
-
-    // Sắp xếp theo ngày mới nhất
-    expenses.sort((a, b) => new Date(b.date) - new Date(a.date));
 
     tableBody.innerHTML = expenses.map(exp => {
         // Tạo chuỗi hiển thị chi tiết chia tiền
         const splitsHtml = exp.splits && exp.splits.length > 0
-            ? `<div style="display: flex; flex-wrap: wrap; gap: 6px;">` + 
-              exp.splits.map(s => `
-                <span class="chip" style="background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); color: #e2e8f0; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 12px; font-size: 0.8rem;">
-                    <span style="font-weight: 500; color: #94a3b8;">${s.userName}:</span>
-                    <span style="color: #38bdf8; font-weight: 600;">${formatMoney(s.owedAmount)}</span>
+            ? `<div style="display: flex; flex-wrap: wrap; gap: 6px;">` +
+            exp.splits.map(s => `
+                <span class="chip">
+                    <span style="font-weight: 500; color: var(--text-muted);">${escapeHtml(s.userName)}:</span>
+                    <span style="color: var(--text); font-weight: 700;">${formatMoney(s.owedAmount)}</span>
                 </span>
               `).join('') +
-              `</div>`
+            `</div>`
             : '<span style="color: var(--text-muted);">Chưa chia</span>';
 
-        // Sử dụng toLocaleString để hiển thị cả ngày và giờ
-        const dateTimeStr = new Date(exp.date).toLocaleString('vi-VN', {
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit',
+        const expDate = new Date(exp.date);
+        const timeStr = expDate.toLocaleTimeString('vi-VN', {
             hour: '2-digit',
             minute: '2-digit'
         });
+        const dateStr = expDate.toLocaleDateString('vi-VN', {
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit'
+        });
 
-        let titleHtml = `<div style="font-weight: 600; color: #f8fafc;">${exp.title}</div>`;
+        let titleHtml = `<div class="expense-title">${escapeHtml(exp.title)}</div>`;
         try {
             const items = JSON.parse(exp.title);
             if (Array.isArray(items)) {
                 titleHtml = `
-                    <div style="background: rgba(0,0,0,0.1); padding: 8px; border-radius: 6px;">
-                        <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 4px;">Danh sách đồ:</div>
-                        <ul style="margin: 0; padding-left: 15px; font-size: 0.85rem; color: #f8fafc;">
-                            ${items.map(item => `<li>${item.name} (${formatMoney(item.price)})</li>`).join('')}
+                    <div class="expense-subbox">
+                        <div class="expense-subbox-label">Danh sách đồ:</div>
+                        <ul class="expense-subbox-list">
+                            ${items.map(item => `<li>${escapeHtml(item.name)} (${formatMoney(item.price)})</li>`).join('')}
                         </ul>
                     </div>
                 `;
@@ -154,30 +218,35 @@ function renderExpenses(expenses) {
             // Not JSON, use as is
         }
 
+        const imageHtml = exp.imagePath
+            ? `<img src="${escapeHtml(exp.imagePath)}" class="expense-thumb" alt="Ảnh chi tiêu" title="Nhấn để phóng to" onclick="openImageLightbox('${escapeHtml(exp.imagePath)}')">`
+            : `<span style="color: var(--text-muted); font-size: 0.82rem;">—</span>`;
+
         return `
             <tr>
-                <td style="padding: 16px;">
-                    ${titleHtml}
-                    <div style="font-size: 0.75rem; color: #64748b; margin-top: 4px; display: flex; align-items: center; gap: 4px;">
-                        <i class="fa-regular fa-clock"></i> ${dateTimeStr}
+                <td class="col-title">${titleHtml}</td>
+                <td class="col-compact">
+                    <div class="expense-time-box">
+                        <span class="expense-time-hour"><i class="fa-regular fa-clock"></i> ${timeStr}</span>
+                        <span class="expense-time-date">${dateStr}</span>
                     </div>
                 </td>
-                <td style="padding: 16px;">
-                    <span class="chip" style="background: rgba(99, 102, 241, 0.15); border: 1px solid rgba(99, 102, 241, 0.2); color: #818cf8; font-weight: 500; padding: 4px 10px; border-radius: 12px; display: inline-flex; align-items: center; gap: 4px;">
-                        <i class="fa-solid fa-user" style="font-size: 0.7rem;"></i>${exp.paidByName || 'N/A'}
+                <td class="col-compact">${imageHtml}</td>
+                <td class="col-compact">
+                    <span class="chip chip-payer">
+                        <i class="fa-solid fa-user" style="font-size: 0.7rem;"></i>${escapeHtml(exp.paidByName || 'N/A')}
                     </span>
                 </td>
-                <td style="padding: 16px;">
-                    <span style="font-weight: 700; color: #10b981; font-size: 1.1rem;">${formatMoney(exp.amount)}</span>
+                <td class="col-compact">
+                    <span class="amount" style="font-size: 1.05rem;">${formatMoney(exp.amount)}</span>
                 </td>
-                <td style="padding: 16px;">${splitsHtml}</td>
-                <td style="padding: 16px;">
-                    <button class="btn" style="padding: 6px 10px; font-size: 0.8rem; background: rgba(239, 68, 68, 0.1); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 8px; transition: all 0.2s;" 
-                            onmouseover="this.style.background='rgba(239, 68, 68, 0.2)'" 
-                            onmouseout="this.style.background='rgba(239, 68, 68, 0.1)'"
-                            onclick="deleteExpense('${exp.id}')">
-                        <i class="fa-solid fa-trash"></i>
-                    </button>
+                <td class="col-splits">${splitsHtml}</td>
+                <td class="col-actions">
+                    <div class="table-actions">
+                        <button type="button" class="btn btn-danger btn-sm" onclick="deleteExpense('${exp.id}')" title="Xóa khoản chi này">
+                            <i class="fa-solid fa-trash"></i> <span>Xóa</span>
+                        </button>
+                    </div>
                 </td>
             </tr>
         `;
@@ -205,15 +274,62 @@ function openModal() {
     // Reset form
     document.getElementById('paidBy').value = '';
     currentItems = [];
+    clearSelectedImage();
     renderItems();
     hideAddItemForm();
+}
+
+function handleImageSelected(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) {
+        clearSelectedImage();
+        return;
+    }
+
+    selectedImageFile = file;
+    document.getElementById('imageUploadText').textContent = file.name;
+
+    const reader = new FileReader();
+    reader.onload = e => {
+        const preview = document.getElementById('imagePreview');
+        preview.src = e.target.result;
+        document.getElementById('imagePreviewContainer').style.display = 'flex';
+    };
+    reader.readAsDataURL(file);
+}
+
+function clearSelectedImage() {
+    selectedImageFile = null;
+    const input = document.getElementById('expenseImage');
+    const previewContainer = document.getElementById('imagePreviewContainer');
+    const preview = document.getElementById('imagePreview');
+    const uploadText = document.getElementById('imageUploadText');
+    if (input) input.value = '';
+    if (preview) preview.src = '';
+    if (previewContainer) previewContainer.style.display = 'none';
+    if (uploadText) uploadText.textContent = 'Chọn hình ảnh từ thiết bị';
+}
+
+function openImageLightbox(imagePath) {
+    const lightbox = document.getElementById('imageLightboxModal');
+    const img = document.getElementById('lightboxImage');
+    if (!lightbox || !img) return;
+    img.src = imagePath;
+    lightbox.style.display = 'flex';
+}
+
+function closeImageLightbox() {
+    const lightbox = document.getElementById('imageLightboxModal');
+    const img = document.getElementById('lightboxImage');
+    if (lightbox) lightbox.style.display = 'none';
+    if (img) img.src = '';
 }
 
 function closeModal() {
     document.getElementById('expenseModal').style.display = 'none';
 }
 
-function saveExpense() {
+async function saveExpense() {
     const date = document.getElementById('expenseDate').value;
     const paidById = document.getElementById('paidBy').value;
 
@@ -227,66 +343,103 @@ function saveExpense() {
         return;
     }
 
-    // Lấy giờ hiện tại để lưu cùng ngày
-    const now = new Date();
-    let selectedDate;
-    
-    if (date) {
-        selectedDate = new Date(date);
-        selectedDate.setHours(now.getHours(), now.getMinutes(), now.getSeconds());
-    } else {
-        selectedDate = new Date(); // Fallback to now if no date selected
-    }
+    const saveBtn = document.getElementById('saveExpenseBtn');
+    if (saveBtn) saveBtn.disabled = true;
 
-    // Lấy chuỗi thời gian theo giờ địa phương (không có chữ Z ở cuối)
-    const tzoffset = selectedDate.getTimezoneOffset() * 60000;
-    const localDateStr = (new Date(selectedDate - tzoffset)).toISOString().slice(0, -1);
+    try {
+        let imagePath = null;
+        if (selectedImageFile) {
+            const formData = new FormData();
+            formData.append('file', selectedImageFile);
 
-    // Tính toán tổng tiền và chia tiền
-    let totalAmount = 0;
-    const userSplits = {};
+            const uploadRes = await fetch(`${apiUrl}/upload-image`, {
+                method: 'POST',
+                body: formData
+            });
 
-    currentItems.forEach(item => {
-        totalAmount += item.price;
-        const share = item.price / item.participantIds.length;
-        item.participantIds.forEach(userId => {
-            if (!userSplits[userId]) {
-                userSplits[userId] = 0;
+            if (!uploadRes.ok) {
+                let errMsg = `Tải hình ảnh thất bại (HTTP ${uploadRes.status})`;
+                if (uploadRes.status === 404) {
+                    errMsg = 'Không tìm thấy API tải ảnh (HTTP 404). Vui lòng dừng và chạy lại (Restart) server trong Visual Studio để cập nhật code mới!';
+                } else {
+                    try {
+                        const errBody = await uploadRes.json();
+                        if (errBody && errBody.message) errMsg = errBody.message;
+                    } catch (_) { }
+                }
+                alert(errMsg);
+                return;
             }
-            userSplits[userId] += share;
+
+            const uploadData = await uploadRes.json();
+            imagePath = uploadData.imagePath || null;
+        }
+
+        // Lấy giờ hiện tại để lưu cùng ngày
+        const now = new Date();
+        let selectedDate;
+
+        if (date) {
+            selectedDate = new Date(date);
+            selectedDate.setHours(now.getHours(), now.getMinutes(), now.getSeconds());
+        } else {
+            selectedDate = new Date(); // Fallback to now if no date selected
+        }
+
+        // Lấy chuỗi thời gian theo giờ địa phương (không có chữ Z ở cuối)
+        const tzoffset = selectedDate.getTimezoneOffset() * 60000;
+        const localDateStr = (new Date(selectedDate - tzoffset)).toISOString().slice(0, -1);
+
+        // Tính toán tổng tiền và chia tiền
+        let totalAmount = 0;
+        const userSplits = {};
+
+        currentItems.forEach(item => {
+            totalAmount += item.price;
+            const share = item.price / item.participantIds.length;
+            item.participantIds.forEach(userId => {
+                if (!userSplits[userId]) {
+                    userSplits[userId] = 0;
+                }
+                userSplits[userId] += share;
+            });
         });
-    });
 
-    const splitsList = Object.keys(userSplits).map(userId => ({
-        userId: userId,
-        owedAmount: userSplits[userId]
-    }));
+        const splitsList = Object.keys(userSplits).map(userId => ({
+            userId: userId,
+            owedAmount: userSplits[userId]
+        }));
 
-    const dto = {
-        title: JSON.stringify(currentItems),
-        amount: totalAmount,
-        date: localDateStr,
-        groupId: currentGroupId,
-        paidById: paidById,
-        splits: splitsList
-    };
+        const dto = {
+            title: JSON.stringify(currentItems),
+            amount: totalAmount,
+            date: localDateStr,
+            groupId: currentGroupId,
+            paidById: paidById,
+            imagePath: imagePath,
+            splits: splitsList
+        };
 
-    fetch(apiUrl, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(dto)
-    })
-    .then(response => {
+        const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(dto)
+        });
+
         if (response.ok) {
             closeModal();
             loadExpenses();
         } else {
             alert('Lưu thất bại!');
         }
-    })
-    .catch(error => console.error('Error saving expense:', error));
+    } catch (error) {
+        console.error('Error saving expense:', error);
+        alert('Có lỗi xảy ra khi lưu chi tiêu!');
+    } finally {
+        if (saveBtn) saveBtn.disabled = false;
+    }
 }
 
 // New functions for item management
@@ -338,14 +491,14 @@ function renderItems() {
     container.innerHTML = currentItems.map((item, index) => {
         total += item.price;
         return `
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; padding: 5px; background: rgba(255,255,255,0.02); border-radius: 4px;">
+            <div class="item-row">
                 <div>
-                    <div style="font-weight: 600;">${item.name}</div>
+                    <div style="font-weight: 600; color: var(--text);">${item.name}</div>
                     <div style="font-size: 0.8rem; color: var(--text-muted);">Số người: ${item.participantIds.length}</div>
                 </div>
                 <div style="display: flex; align-items: center; gap: 10px;">
-                    <span style="color: #10b981; font-weight: 600;">${formatMoney(item.price)}</span>
-                    <button class="btn" style="padding: 2px 6px; font-size: 0.8rem; background: #ef4444;" onclick="removeItem(${index})">
+                    <span class="amount">${formatMoney(item.price)}</span>
+                    <button type="button" class="btn btn-danger btn-sm" style="padding: 4px 9px;" onclick="removeItem(${index})" title="Xóa món này">
                         <i class="fa-solid fa-times"></i>
                     </button>
                 </div>
@@ -370,6 +523,8 @@ function selectGroup(element, groupId) {
     document.querySelectorAll('.category-item').forEach(el => el.classList.remove('active'));
     element.classList.add('active');
     currentGroupId = groupId;
+    const activeLabel = document.getElementById('activeGroupLabel');
+    if (activeLabel) activeLabel.textContent = element.textContent.trim();
     loadExpenses();
 }
 
@@ -377,7 +532,22 @@ function formatMoney(amount) {
     return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
 }
 
+function clearDateFilter() {
+    document.getElementById('expenseDate').value = '';
+    loadExpenses();
+}
+
 function selectAllParticipants() {
     const checkboxes = document.querySelectorAll('input[name="participants"]');
     checkboxes.forEach(cb => cb.checked = true);
+}
+
+function escapeHtml(text) {
+    if (text == null) return '';
+    return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 }

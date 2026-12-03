@@ -10,6 +10,9 @@ namespace GroupExpenseManager.Infrastructure.Persistence.Configurations
         {
             builder.Property(x => x.Amount)
                 .HasColumnType("decimal(18,2)");
+
+            builder.Property(x => x.ImagePath)
+                .HasMaxLength(500);
         }
     }
 }

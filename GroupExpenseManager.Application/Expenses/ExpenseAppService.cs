@@ -31,6 +31,7 @@ namespace GroupExpenseManager.Application.Expenses
                 Date = dto.Date,
                 GroupId = dto.GroupId,
                 PaidById = dto.PaidById,
+                ImagePath = dto.ImagePath,
                 Splits = dto.Splits.Select(s => new ExpenseSplit
                 {
                     UserId = s.UserId,
@@ -66,6 +67,7 @@ namespace GroupExpenseManager.Application.Expenses
                     Amount = x.Amount,
                     Date = x.Date,
                     PaidByName = x.PaidBy != null ? x.PaidBy.Name : "N/A",
+                    ImagePath = x.ImagePath,
                     Splits = x.Splits
                         .Where(s => s.User != null && s.User.IsDelete == 0) // Chỉ lấy người chưa xóa
                         .Select(s => new ExpenseSplitDto

@@ -17,15 +17,25 @@ function loadUsers() {
         })
         .catch(error => {
             console.error('Error fetching users:', error);
-            tableBody.innerHTML = `<tr><td colspan="3" style="text-align: center; color: #ef4444;">Lỗi tải dữ liệu!</td></tr>`;
+            updateUserStats([]);
+            tableBody.innerHTML = `<tr><td colspan="3" style="text-align: center; color: var(--danger); padding: 32px;">Lỗi tải dữ liệu!</td></tr>`;
         });
+}
+
+function updateUserStats(users) {
+    const countEl = document.getElementById('statUserCount');
+    const badgeEl = document.getElementById('userCountBadge');
+    const list = Array.isArray(users) ? users : [];
+    if (countEl) countEl.textContent = `${list.length} người`;
+    if (badgeEl) badgeEl.textContent = `${list.length} người`;
 }
 
 function renderUsers(users) {
     const tableBody = document.getElementById('userTableBody');
+    updateUserStats(users);
     
     if (!users || users.length === 0) {
-        tableBody.innerHTML = `<tr><td colspan="3" style="text-align: center; color: var(--text-muted);">Chưa có người dùng nào.</td></tr>`;
+        tableBody.innerHTML = `<tr><td colspan="3" style="text-align: center; color: var(--text-muted); padding: 32px;">Chưa có người dùng nào.</td></tr>`;
         return;
     }
 
@@ -34,12 +44,14 @@ function renderUsers(users) {
             <td>${user.name}</td>
             <td>${user.phoneNumber || ''}</td>
             <td>
-                <button class="btn" style="padding: 5px 10px; font-size: 0.8rem; background: #fb923c;" onclick="openEditModal('${user.id}', '${user.name}', '${user.phoneNumber || ''}')">
-                    <i class="fa-solid fa-pen"></i>
-                </button>
-                <button class="btn" style="padding: 5px 10px; font-size: 0.8rem; background: #ef4444;" onclick="deleteUser('${user.id}')">
-                    <i class="fa-solid fa-trash"></i>
-                </button>
+                <div class="table-actions">
+                    <button type="button" class="btn btn-warning btn-sm" title="Chỉnh sửa người dùng" onclick="openEditModal('${user.id}', '${user.name}', '${user.phoneNumber || ''}')">
+                        <i class="fa-solid fa-pen"></i> <span>Sửa</span>
+                    </button>
+                    <button type="button" class="btn btn-danger btn-sm" title="Xóa người dùng" onclick="deleteUser('${user.id}')">
+                        <i class="fa-solid fa-trash"></i> <span>Xóa</span>
+                    </button>
+                </div>
             </td>
         </tr>
     `).join('');

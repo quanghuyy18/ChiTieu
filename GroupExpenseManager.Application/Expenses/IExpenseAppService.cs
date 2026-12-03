@@ -20,6 +20,7 @@ namespace GroupExpenseManager.Application.Expenses
         public DateTime Date { get; set; }
         public Guid GroupId { get; set; }
         public Guid PaidById { get; set; }
+        public string? ImagePath { get; set; }
         
         public List<CreateExpenseSplitDto> Splits { get; set; } = new List<CreateExpenseSplitDto>();
     }
@@ -37,6 +38,7 @@ namespace GroupExpenseManager.Application.Expenses
         public decimal Amount { get; set; }
         public DateTime Date { get; set; }
         public string PaidByName { get; set; } = string.Empty;
+        public string? ImagePath { get; set; }
         public List<ExpenseSplitDto> Splits { get; set; } = new List<ExpenseSplitDto>();
     }
 

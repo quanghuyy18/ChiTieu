@@ -24,15 +24,29 @@ function loadGroups() {
         })
         .catch(error => {
             console.error('Error fetching groups:', error);
-            tableBody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: #ef4444;">Lỗi tải dữ liệu!</td></tr>`;
+            updateGroupStats([]);
+            tableBody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--danger); padding: 32px;">Lỗi tải dữ liệu!</td></tr>`;
         });
+}
+
+function updateGroupStats(groups) {
+    const countEl = document.getElementById('statGroupCount');
+    const fundEl = document.getElementById('statTotalFund');
+    const badgeEl = document.getElementById('groupCountBadge');
+    const list = Array.isArray(groups) ? groups : [];
+    const totalFund = list.reduce((sum, g) => sum + (Number(g.amount) || 0), 0);
+
+    if (countEl) countEl.textContent = `${list.length} nhóm`;
+    if (badgeEl) badgeEl.textContent = `${list.length} nhóm`;
+    if (fundEl) fundEl.textContent = formatMoney(totalFund);
 }
 
 function renderGroups(groups) {
     const tableBody = document.getElementById('groupTableBody');
+    updateGroupStats(groups);
     
     if (!groups || groups.length === 0) {
-        tableBody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--text-muted);">Chưa có nhóm nào.</td></tr>`;
+        tableBody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 32px;">Chưa có nhóm nào.</td></tr>`;
         return;
     }
 
@@ -43,13 +57,15 @@ function renderGroups(groups) {
             <td><span class="amount">${formatMoney(group.amount)}</span></td>
             <td><span class="chip">${group.contributorName || 'N/A'}</span></td>
             <td>
-                <button class="btn" style="padding: 5px 10px; font-size: 0.8rem; background: #fb923c;" 
-                    onclick="openEditModal('${group.id}', '${group.code}', '${group.name}', '${group.description}', ${group.amount}, '${group.contributorId}')">
-                    <i class="fa-solid fa-pen"></i>
-                </button>
-                <button class="btn" style="padding: 5px 10px; font-size: 0.8rem; background: #ef4444;" onclick="deleteGroup('${group.id}')">
-                    <i class="fa-solid fa-trash"></i>
-                </button>
+                <div class="table-actions">
+                    <button type="button" class="btn btn-warning btn-sm" title="Chỉnh sửa thông tin nhóm"
+                        onclick="openEditModal('${group.id}', '${group.code}', '${group.name}', '${group.description}', ${group.amount}, '${group.contributorId}')">
+                        <i class="fa-solid fa-pen"></i> <span>Sửa</span>
+                    </button>
+                    <button type="button" class="btn btn-danger btn-sm" title="Xóa nhóm này" onclick="deleteGroup('${group.id}')">
+                        <i class="fa-solid fa-trash"></i> <span>Xóa</span>
+                    </button>
+                </div>
             </td>
         </tr>
     `).join('');

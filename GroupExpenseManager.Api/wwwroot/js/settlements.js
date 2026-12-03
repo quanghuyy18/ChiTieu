@@ -39,18 +39,32 @@ function loadSettlements() {
         })
         .catch(error => {
             console.error('Error fetching settlements:', error);
-            listContainer.innerHTML = `<div style="text-align: center; color: #ef4444; padding: 20px;">Lỗi tính toán quyết toán!</div>`;
+            updateSettlementStats([]);
+            listContainer.innerHTML = `<div style="text-align: center; color: var(--danger); padding: 24px;">Lỗi tính toán quyết toán!</div>`;
         });
+}
+
+function updateSettlementStats(settlements) {
+    const countEl = document.getElementById('statSettlementCount');
+    const totalEl = document.getElementById('statSettlementTotal');
+    const badgeEl = document.getElementById('settlementCountBadge');
+    const list = Array.isArray(settlements) ? settlements : [];
+    const total = list.reduce((sum, s) => sum + (Number(s.amount) || 0), 0);
+
+    if (countEl) countEl.textContent = `${list.length} giao dịch`;
+    if (badgeEl) badgeEl.textContent = `${list.length} khoản`;
+    if (totalEl) totalEl.textContent = formatMoney(total);
 }
 
 function renderSettlements(settlements) {
     const listContainer = document.getElementById('settlementList');
+    updateSettlementStats(settlements);
     
     if (!settlements || settlements.length === 0) {
         listContainer.innerHTML = `
-            <div style="text-align: center; color: #10b981; padding: 30px;">
+            <div style="text-align: center; color: var(--success); padding: 32px;">
                 <i class="fa-solid fa-circle-check" style="font-size: 2rem; margin-bottom: 10px;"></i>
-                <div>Tuyệt vời! Tất cả các khoản nợ đã được tất toán xong.</div>
+                <div style="font-weight: 600;">Tuyệt vời! Tất cả các khoản nợ đã được tất toán xong.</div>
             </div>
         `;
         return;
@@ -63,7 +77,7 @@ function renderSettlements(settlements) {
                 <i class="fa-solid fa-arrow-right" style="color: var(--text-muted);"></i>
                 <span class="creditor">${s.toUserName}</span>
             </div>
-            <div class="amount">${formatMoney(s.amount)}</div>
+            <div class="settlement-amount">${formatMoney(s.amount)}</div>
         </div>
     `).join('');
 }
